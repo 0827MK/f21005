@@ -603,6 +603,10 @@ export const ROUTE_DEF = [{
 	path: '/redirect-test',
 	redirect: $i ? `@${$i.username}` : '/',
 	loginRequired: true,
+},{
+	path: '/edu/dm-simulation',
+	component: page(() => import('@/pages/edu/dm-simulation.vue')),
+	loginRequired: false,
 }, {
 	path: '/:(*)',
 	component: page(() => import('@/pages/not-found.vue')),

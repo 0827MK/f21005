@@ -1,0 +1,68 @@
+version: "3.9"
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        NODE_VERSION: 24.10.0-bookworm
+    image: misskeyedu-web
+    restart: always
+    ports:
+      - "3001:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      POSTGRES_USER: misskey
+      POSTGRES_PASSWORD: misskeypassword
+      POSTGRES_DB: misskey
+      REDIS_URL: redis://redis:6379
+      MISSKEY_INITIAL_PASSWORD: 'misskeyadmin'
+    volumes:
+      #- ./fluent-emojis:/misskey/fluent-emojis
+      #- ./packages/i18n/built:/misskey/packages/i18n/built
+      - ./.config:/misskey/.config
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 10s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data  # 名前付きボリュームに変更
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 20
+
+  db:
+    image: postgres:18-alpine
+    restart: always
+    environment:
+      POSTGRES_DB: misskey
+      POSTGRES_USER: misskey
+      POSTGRES_PASSWORD: misskeypassword
+    ports:
+      - "5432:5432"
+    env_file:
+      - .config/docker.env
+    volumes:
+      - db_data:/var/lib/postgresql/data  # 名前付きボリュームに変更
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      retries: 20
+
+# Dockerが管理するデータ保存領域の定義
+volumes:
+  db_data:
+  redis_data:
